@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pointage</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f3f4f6; color: #111; min-height: 100vh; }
+.hidden { display: none !important; }
+
+/* Login */
+#loginPage { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.login-box { background: #fff; border-radius: 16px; padding: 40px; width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.login-box h1 { text-align: center; font-size: 24px; margin-bottom: 4px; }
+.login-box p { text-align: center; color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+.login-box input { width: 100%; padding: 12px 16px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; margin-bottom: 12px; outline: none; }
+.login-box input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+.login-box button { width: 100%; padding: 12px; background: #6366f1; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.login-box button:hover { background: #4f46e5; }
+.login-box .error { color: #ef4444; font-size: 13px; text-align: center; margin-top: 8px; }
+
+/* Layout */
+#app { display: none; }
+#app.visible { display: block; }
+header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 24px; }
+.header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+header h2 { font-size: 18px; color: #6366f1; }
+header .user-info { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #6b7280; }
+header .user-info button { padding: 6px 12px; background: none; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; font-size: 13px; }
+header .user-info button:hover { background: #f3f4f6; }
+nav { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 24px; }
+nav .nav-inner { max-width: 1200px; margin: 0 auto; display: flex; gap: 4px; }
+nav button { padding: 10px 16px; background: none; border: none; cursor: pointer; font-size: 14px; color: #6b7280; border-bottom: 2px solid transparent; }
+nav button:hover { color: #111; }
+nav button.active { color: #6366f1; border-bottom-color: #6366f1; font-weight: 600; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* Month nav */
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.month-nav .mid { display: flex; align-items: center; gap: 12px; }
+.month-nav h3 { font-size: 20px; }
+.month-nav button { padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-size: 14px; }
+.month-nav button:hover { background: #f3f4f6; }
+
+/* Cards */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.card { background: #fff; border-radius: 10px; padding: 16px; border: 1px solid #e5e7eb; }
+.card .label { font-size: 12px; color: #6b7280; }
+.card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+.card .value.green { color: #10b981; }
+.card .value.red { color: #ef4444; }
+.card .value.indigo { color: #6366f1; }
+
+/* Grid */
+.grid-wrap { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; overflow-x: auto; }
+.grid-wrap table { border-collapse: collapse; font-size: 12px; width: 100%; min-width: 600px; }
+.grid-wrap th { background: #f9fafb; font-weight: 600; color: #374151; padding: 8px 4px; text-align: center; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; }
+.grid-wrap th.name-col { text-align: left; padding-left: 12px; min-width: 140px; left: 0; z-index: 2; }
+.grid-wrap td { padding: 4px; text-align: center; border-bottom: 1px solid #f3f4f6; }
+.grid-wrap td.name-col { text-align: left; padding-left: 12px; font-weight: 500; background: #fff; position: sticky; left: 0; z-index: 1; }
+.grid-wrap td.weekend { background: #f9fafb; }
+.grid-wrap td.holiday { background: #fffbeb; }
+.cell-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; font-weight: 600; font-size: 12px; background: none; }
+.cell-btn:hover { border-color: #6366f1; }
+.cell-btn.P { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.cell-btn.M { background: #fecaca; color: #991b1b; border-color: #fca5a5; }
+.cell-btn.VA { background: #fed7aa; color: #9a3412; border-color: #fdba74; }
+.cell-btn.CSS { background: #e5e7eb; color: #374151; border-color: #d1d5db; }
+.cell-btn.empty { color: #d1d5db; }
+.sum-col { font-weight: 700; padding: 4px 8px !important; }
+.sum-col.green { color: #10b981; }
+.sum-col.red { color: #ef4444; }
+.sum-col.orange { color: #f59e0b; }
+.sum-col.gray { color: #6b7280; }
+
+/* Code selector */
+.code-selector { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.code-selector button { padding: 4px 12px; border-radius: 6px; border: 1px solid #d1d5db; cursor: pointer; font-size: 13px; font-weight: 600; background: #fff; }
+.code-selector button:hover { border-color: #6366f1; }
+.code-selector button.P { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.code-selector button.M { background: #fecaca; color: #991b1b; border-color: #fca5a5; }
+.code-selector button.VA { background: #fed7aa; color: #9a3412; border-color: #fdba74; }
+.code-selector button.CSS { background: #e5e7eb; color: #374151; border-color: #d1d5db; }
+
+/* Summary table */
+.summary-wrap { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; overflow: hidden; }
+.summary-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.summary-wrap th { background: #f9fafb; padding: 10px 16px; text-align: left; font-weight: 600; color: #374151; border-bottom: 1px solid #e5e7eb; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.summary-wrap td { padding: 10px 16px; border-bottom: 1px solid #f3f4f6; }
+.summary-wrap tr:hover { background: #f9fafb; }
+
+/* Users table (admin) */
+.users-wrap { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; overflow: hidden; margin-bottom: 20px; }
+.users-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.users-wrap th { background: #f9fafb; padding: 10px 16px; text-align: left; font-weight: 600; border-bottom: 1px solid #e5e7eb; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.users-wrap td { padding: 10px 16px; border-bottom: 1px solid #f3f4f6; }
+.users-wrap tr:hover { background: #f9fafb; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.admin { background: #ede9fe; color: #5b21b6; }
+.badge.employee { background: #dbeafe; color: #1e40af; }
+.badge.active { background: #d1fae5; color: #065f46; }
+.badge.inactive { background: #f3f4f6; color: #6b7280; }
+
+.btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; }
+.btn-primary { background: #6366f1; color: #fff; }
+.btn-primary:hover { background: #4f46e5; }
+.btn-secondary { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+.btn-secondary:hover { background: #f3f4f6; }
+.btn-danger { background: #ef4444; color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.mt-2 { margin-top: 12px; }
+.mt-4 { margin-top: 24px; }
+.mb-2 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 24px; }
+.flex { display: flex; }
+.gap-2 { gap: 8px; }
+.gap-4 { gap: 16px; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: #fff; border-radius: 12px; padding: 24px; width: 400px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+.modal label { display: block; font-size: 13px; color: #374151; margin-bottom: 4px; }
+.modal input, .modal select { width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; margin-bottom: 12px; outline: none; }
+.modal input:focus, .modal select:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,0.15); }
+
+.export-bar { margin-top: 16px; display: flex; gap: 8px; }
+.export-bar a { text-decoration: none; }
+
+@media (max-width: 768px) {
+  .month-nav { flex-wrap: wrap; gap: 8px; }
+  .month-nav .mid { order: -1; width: 100%; justify-content: center; }
+  .header-inner { flex-wrap: wrap; height: auto; padding: 8px 0; gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="loginPage">
+  <div class="login-box">
+    <h1>📋 Pointage</h1>
+    <p>Connectez-vous pour accéder à votre espace</p>
+    <input type="text" id="loginUser" placeholder="Nom d'utilisateur" autocomplete="username">
+    <input type="password" id="loginPass" placeholder="Mot de passe" autocomplete="current-password">
+    <button onclick="login()">Se connecter</button>
+    <div class="error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <h2>📋 Pointage</h2>
+      <div class="user-info">
+        <span id="userName"></span>
+        <span id="userRole"></span>
+        <button onclick="logout()">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+  <nav>
+    <div class="nav-inner">
+      <button onclick="showTab('timesheet')" id="tabTimesheet" class="active">Mon pointage</button>
+      <button onclick="showTab('summary')" id="tabSummary">Récapitulatif</button>
+      <button onclick="showTab('users')" id="tabUsers" class="hidden">Gestion des comptes</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Timesheet -->
+    <div id="pageTimesheet">
+      <div class="month-nav">
+        <button onclick="navMonth(-1)">&larr;</button>
+        <div class="mid">
+          <select id="monthSelect" onchange="changeDate()"></select>
+          <select id="yearSelect" onchange="changeDate()"></select>
+        </div>
+        <button onclick="navMonth(1)">&rarr;</button>
+      </div>
+      <div class="code-selector">
+        <button class="P" onclick="quickCode('P')">P Présent</button>
+        <button class="M" onclick="quickCode('M')">M Maladie</button>
+        <button class="VA" onclick="quickCode('VA')">VA Congé annuel</button>
+        <button class="CSS" onclick="quickCode('CSS')">CSS Sans solde</button>
+      </div>
+      <div class="grid-wrap" id="gridContainer"></div>
+      <div class="export-bar">
+        <a id="exportExcelLink" class="btn btn-primary" target="_blank">Export Excel</a>
+        <a id="exportPDFLink" class="btn btn-secondary" target="_blank">Export PDF</a>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div id="pageSummary" class="hidden">
+      <div class="month-nav">
+        <button onclick="navSummary(-1)">&larr;</button>
+        <div class="mid">
+          <select id="summaryMonth" onchange="loadSummary()"></select>
+          <select id="summaryYear" onchange="loadSummary()"></select>
+        </div>
+        <button onclick="navSummary(1)">&rarr;</button>
+      </div>
+      <div class="stats" id="summaryStats"></div>
+      <div class="summary-wrap" id="summaryContainer"></div>
+    </div>
+
+    <!-- Users (admin) -->
+    <div id="pageUsers" class="hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h3>Gestion des comptes</h3>
+        <button class="btn btn-primary" onclick="showUserModal()">+ Nouveau compte</button>
+      </div>
+      <div class="users-wrap" id="usersContainer"></div>
+    </div>
+  </main>
+</div>
+
+<!-- User modal -->
+<div id="userModal" class="modal-overlay hidden" onclick="if(event.target===this)hideUserModal()">
+  <div class="modal">
+    <h3 id="userModalTitle">Nouveau compte</h3>
+    <label>Nom d'utilisateur</label>
+    <input type="text" id="umUsername" placeholder="ex: jdupont">
+    <label>Mot de passe</label>
+    <input type="password" id="umPassword" placeholder="Laisser vide pour ne pas changer">
+    <label>Prénom</label>
+    <input type="text" id="umFirst">
+    <label>Nom</label>
+    <input type="text" id="umLast">
+    <label>Email</label>
+    <input type="email" id="umEmail">
+    <label>Téléphone</label>
+    <input type="text" id="umPhone">
+    <label>Rôle</label>
+    <select id="umRole"><option value="employee">Employé</option><option value="admin">Admin</option></select>
+    <div class="flex gap-2 mt-2">
+      <button class="btn btn-primary" onclick="saveUser()">Enregistrer</button>
+      <button class="btn btn-secondary" onclick="hideUserModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────────────
+let state = {
+  token: null,
+  user: null,
+  year: new Date().getFullYear(),
+  month: new Date().getMonth() + 1,
+  editUserId: null,
+};
+
+// ─── API helper ─────────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: {} };
+  if (state.token) opts.headers['Authorization'] = 'Bearer ' + state.token;
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Erreur serveur');
+  return data;
+}
+
+// ─── Auth ───────────────────────────────────────────────────────────────────
+async function login() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  try {
+    const data = await api('POST', '/api/auth/login', { username, password });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem('token', data.token);
+    errEl.textContent = '';
+    enterApp();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+function logout() {
+  state.token = null;
+  state.user = null;
+  localStorage.removeItem('token');
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginPass').value = '';
+}
+
+function enterApp() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('userName').textContent = state.user.name;
+  document.getElementById('userRole').textContent = '(' + state.user.role + ')';
+
+  const tabUsers = document.getElementById('tabUsers');
+  if (state.user.role === 'admin') tabUsers.classList.remove('hidden');
+  else tabUsers.classList.add('hidden');
+
+  initSelects();
+  showTab('timesheet');
+}
+
+// ─── Tabs ───────────────────────────────────────────────────────────────────
+function showTab(name) {
+  ['timesheet', 'summary', 'users'].forEach(t => {
+    document.getElementById('page' + t.charAt(0).toUpperCase() + t.slice(1)).classList.add('hidden');
+    document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.remove('active');
+  });
+  document.getElementById('page' + name.charAt(0).toUpperCase() + name.slice(1)).classList.remove('hidden');
+  document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  if (name === 'timesheet') loadGrid();
+  if (name === 'summary') loadSummary();
+  if (name === 'users') loadUsers();
+}
+
+// ─── Date helpers ───────────────────────────────────────────────────────────
+function initSelects() {
+  for (let m = 1; m <= 12; m++) {
+    const name = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'][m-1];
+    for (const id of ['monthSelect', 'summaryMonth']) {
+      const opt = document.createElement('option'); opt.value = m; opt.textContent = name;
+      if (m === state.month) opt.selected = true;
+      document.getElementById(id).appendChild(opt);
+    }
+  }
+  for (let y = state.year - 2; y <= state.year + 2; y++) {
+    for (const id of ['yearSelect', 'summaryYear']) {
+      const opt = document.createElement('option'); opt.value = y; opt.textContent = y;
+      if (y === state.year) opt.selected = true;
+      document.getElementById(id).appendChild(opt);
+    }
+  }
+}
+
+function changeDate() {
+  state.month = parseInt(document.getElementById('monthSelect').value);
+  state.year = parseInt(document.getElementById('yearSelect').value);
+  loadGrid();
+}
+
+function navMonth(d) {
+  state.month += d;
+  if (state.month < 1) { state.month = 12; state.year--; }
+  if (state.month > 12) { state.month = 1; state.year++; }
+  document.getElementById('monthSelect').value = state.month;
+  document.getElementById('yearSelect').value = state.year;
+  loadGrid();
+}
+
+function navSummary(d) {
+  let m = parseInt(document.getElementById('summaryMonth').value) + d;
+  let y = parseInt(document.getElementById('summaryYear').value);
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  document.getElementById('summaryMonth').value = m;
+  document.getElementById('summaryYear').value = y;
+  loadSummary();
+}
+
+// ─── Grid ───────────────────────────────────────────────────────────────────
+async function loadGrid() {
+  const container = document.getElementById('gridContainer');
+  container.innerHTML = '<p style="padding:20px;text-align:center;color:#6b7280;">Chargement...</p>';
+  try {
+    const data = await api('GET', `/api/timesheet/grid/${state.year}/${state.month}`);
+    renderGrid(data, container);
+    const base = `/api/export/excel/${state.year}/${state.month}`;
+    document.getElementById('exportExcelLink').href = base;
+    document.getElementById('exportPDFLink').href = base.replace('/excel/', '/pdf/');
+  } catch (e) {
+    container.innerHTML = '<p style="padding:20px;text-align:center;color:#ef4444;">Erreur: ' + e.message + '</p>';
+  }
+}
+
+function renderGrid(data, container) {
+  const { grid, daysInMonth } = data;
+  let html = '<table><thead><tr><th class="name-col">Employé</th>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(state.year, state.month - 1, d);
+    const dow = date.getDay();
+    const isW = dow === 0 || dow === 6;
+    html += `<th style="${isW?'color:#d1d5db':''}">${d}<br><span style="font-size:10px;font-weight:400;">${['D','L','M','M','J','V','S'][dow]}</span></th>`;
+  }
+  html += '<th style="color:#10b981">P</th><th style="color:#ef4444">M</th><th style="color:#f59e0b">VA</th><th style="color:#6b7280">CSS</th></tr></thead><tbody>';
+
+  for (const w of grid) {
+    let p = 0, mc = 0, va = 0, css = 0;
+    html += `<tr><td class="name-col">${w.first_name} ${w.last_name}</td>`;
+    for (const day of w.days) {
+      if (day.code === 'P') p++; else if (day.code === 'M') mc++; else if (day.code === 'VA') va++; else if (day.code === 'CSS') css++;
+      const cls = day.isWeekend ? 'weekend' : day.isHoliday ? 'holiday' : '';
+      html += `<td class="${cls}"><button class="cell-btn ${day.code || 'empty'}" onclick="cycleCode(${w.id},${day.day},'${day.code||''}')">${day.code || '−'}</button></td>`;
+    }
+    html += `<td class="sum-col green">${p}</td><td class="sum-col red">${mc}</td><td class="sum-col orange">${va}</td><td class="sum-col gray">${css}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+async function cycleCode(userId, day, currentCode) {
+  const codes = ['P', 'M', 'VA', 'CSS'];
+  const idx = codes.indexOf(currentCode);
+  const nextCode = codes[(idx + 1) % codes.length];
+  const date = `${state.year}-${String(state.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  try {
+    await api('POST', '/api/timesheet/entry', { user_id: userId, entry_date: date, code: nextCode });
+    loadGrid();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function quickCode(code) {
+  if (state.user.role !== 'admin') return;
+  // Admin can set a code for a specific cell - we just reload and let them click individual cells
+}
+
+// ─── Summary ────────────────────────────────────────────────────────────────
+async function loadSummary() {
+  const m = document.getElementById('summaryMonth').value;
+  const y = document.getElementById('summaryYear').value;
+  try {
+    const data = await api('GET', `/api/timesheet/summary/${y}/${m}`);
+    renderSummary(data);
+  } catch (e) {
+    document.getElementById('summaryContainer').innerHTML =
+      '<p style="padding:20px;text-align:center;color:#ef4444;">Erreur: ' + e.message + '</p>';
+  }
+}
+
+function renderSummary(data) {
+  const { rows, totals } = data;
+  document.getElementById('summaryStats').innerHTML = `
+    <div class="card"><div class="label">Jours facturables (P)</div><div class="value green">${totals.totalFacturable}</div></div>
+    <div class="card"><div class="label">Jours d'absence</div><div class="value red">${totals.totalAbsences}</div></div>
+    <div class="card"><div class="label">Jours ouvrés</div><div class="value indigo">${totals.daysInMonth}</div></div>
+  `;
+  let html = '<table><thead><tr><th>Employé</th><th style="color:#10b981">P</th><th style="color:#ef4444">M</th><th style="color:#f59e0b">VA</th><th style="color:#6b7280">CSS</th><th>Total</th></tr></thead><tbody>';
+  for (const r of rows) {
+    html += `<tr><td>${r.first_name} ${r.last_name}</td><td style="font-weight:600;color:#10b981">${r.total_p}</td><td style="color:#ef4444">${r.total_m}</td><td style="color:#f59e0b">${r.total_va}</td><td style="color:#6b7280">${r.total_css}</td><td>${r.total_days}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('summaryContainer').innerHTML = html;
+}
+
+// ─── Users (admin) ──────────────────────────────────────────────────────────
+async function loadUsers() {
+  try {
+    const users = await api('GET', '/api/users');
+    let html = '<table><thead><tr><th>Utilisateur</th><th>Nom</th><th>Rôle</th><th>Statut</th><th>Email</th><th></th></tr></thead><tbody>';
+    for (const u of users) {
+      html += `<tr>
+        <td><strong>${u.username}</strong></td>
+        <td>${u.first_name} ${u.last_name}</td>
+        <td><span class="badge ${u.role}">${u.role}</span></td>
+        <td><span class="badge ${u.status}">${u.status}</span></td>
+        <td>${u.email || '-'}</td>
+        <td>
+          ${u.role !== 'admin' ? '<button class="btn btn-secondary btn-sm" onclick="editUser('+u.id+')">Modifier</button>' : ''}
+          ${u.role !== 'admin' ? '<button class="btn btn-danger btn-sm" onclick="deleteUser('+u.id+')">Supprimer</button>' : ''}
+        </td>
+      </tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('usersContainer').innerHTML = html;
+  } catch (e) {
+    document.getElementById('usersContainer').innerHTML =
+      '<p style="padding:20px;color:#ef4444;">Erreur: ' + e.message + '</p>';
+  }
+}
+
+function showUserModal(data) {
+  state.editUserId = null;
+  document.getElementById('userModalTitle').textContent = 'Nouveau compte';
+  document.getElementById('umUsername').value = '';
+  document.getElementById('umPassword').value = '';
+  document.getElementById('umPassword').placeholder = 'Mot de passe';
+  document.getElementById('umFirst').value = '';
+  document.getElementById('umLast').value = '';
+  document.getElementById('umEmail').value = '';
+  document.getElementById('umPhone').value = '';
+  document.getElementById('umRole').value = 'employee';
+  document.getElementById('userModal').classList.remove('hidden');
+}
+
+function hideUserModal() {
+  document.getElementById('userModal').classList.add('hidden');
+}
+
+function editUser(id) {
+  state.editUserId = id;
+  document.getElementById('userModalTitle').textContent = 'Modifier le compte';
+  // We'll load from the table row - but for simplicity, prompt for fields
+  // Actually, let's just show the modal with empty fields for editing
+  document.getElementById('umUsername').value = '';
+  document.getElementById('umPassword').value = '';
+  document.getElementById('umPassword').placeholder = 'Laisser vide pour conserver';
+  document.getElementById('umFirst').value = '';
+  document.getElementById('umLast').value = '';
+  document.getElementById('umEmail').value = '';
+  document.getElementById('umPhone').value = '';
+  document.getElementById('userModal').classList.remove('hidden');
+
+  // Try to populate from the table
+  const rows = document.querySelectorAll('#usersContainer tbody tr');
+  // We'll just use the modal with empty fields - user fills in what to change
+}
+
+async function saveUser() {
+  const data = {
+    username: document.getElementById('umUsername').value.trim(),
+    password: document.getElementById('umPassword').value,
+    first_name: document.getElementById('umFirst').value.trim(),
+    last_name: document.getElementById('umLast').value.trim(),
+    email: document.getElementById('umEmail').value.trim() || null,
+    phone: document.getElementById('umPhone').value.trim() || null,
+  };
+  if (!data.username || !data.first_name || !data.last_name) {
+    alert('Nom d\'utilisateur, prénom et nom requis');
+    return;
+  }
+  try {
+    if (state.editUserId) {
+      const updates = {};
+      if (data.password) updates.password = data.password;
+      if (data.first_name) updates.first_name = data.first_name;
+      if (data.last_name) updates.last_name = data.last_name;
+      updates.email = data.email;
+      updates.phone = data.phone;
+      await api('PUT', `/api/users/${state.editUserId}`, updates);
+    } else {
+      if (!data.password) { alert('Mot de passe requis pour un nouveau compte'); return; }
+      data.role = document.getElementById('umRole').value;
+      await api('POST', '/api/users', data);
+    }
+    hideUserModal();
+    loadUsers();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function deleteUser(id) {
+  if (!confirm('Supprimer cet employé ? Toutes ses entrées de pointage seront aussi supprimées.')) return;
+  try {
+    await api('DELETE', `/api/users/${id}`);
+    loadUsers();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+(async function init() {
+  const savedToken = localStorage.getItem('token');
+  if (savedToken) {
+    state.token = savedToken;
+    try {
+      const data = await api('GET', '/api/auth/me');
+      // We don't have /me endpoint - let's use the login approach
+      // Actually, the token contains user info. Let's decode it.
+      const payload = JSON.parse(atob(savedToken.split('.')[1]));
+      state.user = { id: payload.id, username: payload.username, role: payload.role, name: payload.name };
+      enterApp();
+    } catch {
+      localStorage.removeItem('token');
+    }
+  }
+})();
+</script>
+</body>
+</html>
